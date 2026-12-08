@@ -3,11 +3,13 @@
 Pure functions over store rows, so the grouping can be tested without rendering.
 """
 
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from software_factory import config, store
+from software_factory.utils import ado_time
 
 # Each status: the colour family it is drawn in, the label shown, and the group it sits in
 STATUS_LOOK = {
@@ -68,7 +70,7 @@ NEXT_STEP = {
 
 # (key, name, hint, rows kept visible before "show more", None = all)
 GROUPS = [
-    ("you", "Needs you", "Blocked runs, then plans to review, oldest first", None),
+    ("you", "Needs you", "Blocked issues, then plans to review, oldest first", None),
     ("run", "Agent working", "", None),
     ("queued", "Queued", "In the order the worker picks them up", 5),
     ("ship", "Shipping", "PR open, merged or waiting on the deploy pipeline", None),
@@ -127,8 +129,12 @@ FLOW = {
 }
 STOPPED = frozenset({store.RELEASE_QUEUED, store.RELEASING, store.RELEASED})
 ACTIVITY_LIMIT = 12
+# Events read to fill ACTIVITY_LIMIT entries once repeats are folded together
+ACTIVITY_SCAN = ACTIVITY_LIMIT * 8
 # Build errors run to hundreds of characters; the issue page has the rest
 ACTIVITY_TEXT_MAX = 80
+# What pull_requests.check_deploy records when a deploy run fails; the issue stays awaiting deploy
+DEPLOY_FAILED_RE = re.compile(r"^Deploy build (\d+) failed: (.*?)(?:\.? Waiting for the next deploy\.?)?$")
 
 
 @dataclass
@@ -204,16 +210,56 @@ def _first_line(text: str | None) -> str:
     return (text or "").strip().splitlines()[0] if (text or "").strip() else ""
 
 
-def build_groups(issues: list[sqlite3.Row], now: datetime | None = None) -> list[Group]:
+def deploy_failures(issues: list[sqlite3.Row]) -> dict[str, dict]:
+    """Merged fixes whose latest deploy run failed: {issue id: {"build": run id, "reason": ...}}.
+
+    The worker leaves them awaiting deploy, since a later run that succeeds ships them too,
+    and records the failure as an event; this reads it back so the board can say so.
+    """
+    failures = {}
+    for issue in issues:
+        if issue["status"] != store.DEPLOY_PENDING or not issue["deploy_build_seen"]:
+            continue
+        merged_at = ado_time(issue["merged_at"])
+        for event in reversed(store.events(issue["id"])):
+            # A failure from before this merge belongs to an earlier time round the loop
+            if merged_at and (ado_time(event["at"]) or merged_at) < merged_at:
+                break
+            match = DEPLOY_FAILED_RE.match(_first_line(event["detail"]))
+            if match and int(match[1]) == issue["deploy_build_seen"]:
+                failures[issue["id"]] = {"build": int(match[1]), "reason": match[2].rstrip(".")}
+                break
+    return failures
+
+
+def failed_deploys(failures: dict[str, dict]) -> list[dict]:
+    """The failed deploy runs holding fixes back, newest first, each with how many it holds."""
+    runs: dict[int, dict] = {}
+    for failure in failures.values():
+        run = runs.setdefault(failure["build"], {**failure, "fixes": 0})
+        run["fixes"] += 1
+    return sorted(runs.values(), key=lambda r: r["build"], reverse=True)
+
+
+def build_groups(
+    issues: list[sqlite3.Row], now: datetime | None = None, failures: dict[str, dict] | None = None
+) -> list[Group]:
+    failures = failures or {}
     groups = {key: Group(key, name, KIND_OF_GROUP[key], hint, peek) for key, name, hint, peek in GROUPS}
     for issue in issues:
         kind, label, key = STATUS_LOOK.get(issue["status"], ("queued", issue["status"], "queued"))
+        reason = _first_line(issue["needs_attention_reason"]) if issue["status"] == store.NEEDS_ATTENTION else ""
+        if failed := failures.get(issue["id"]):
+            # Still shipping, but stuck: drawn as blocked so it doesn't read as merely waiting.
+            # The banner above the board carries the build's error once, not on every row.
+            kind, label = "attn", "deploy failed"
+            reason = f"Build {failed['build']} failed, waiting on the next deploy"
         groups[key].rows.append(
             Row(
                 issue=issue,
                 kind=kind,
                 label=label,
-                reason=_first_line(issue["needs_attention_reason"]) if issue["status"] == store.NEEDS_ATTENTION else "",
+                reason=reason,
                 next_step=NEXT_STEP.get(issue["status"], ""),
                 ago=ago(issue["updated_at"], now),
             )
@@ -223,6 +269,11 @@ def build_groups(issues: list[sqlite3.Row], now: datetime | None = None) -> list
     groups["queued"].rows.sort(key=lambda r: r.issue["updated_at"])
     for key in ("run", "ship", "done"):
         groups[key].rows.sort(key=lambda r: r.issue["updated_at"], reverse=True)
+    # Stuck fixes lead their group, newest first after that
+    groups["ship"].rows.sort(key=lambda r: r.kind != "attn")
+    # Red only while something is blocked; plans waiting on a review are the reviewer's blue
+    if not any(r.kind == "attn" for r in groups["you"].rows):
+        groups["you"].kind = "review"
     return list(groups.values())
 
 
@@ -242,23 +293,35 @@ def load(issues: list[sqlite3.Row]) -> dict:
 
 
 def activity(now: datetime | None = None) -> list[dict]:
-    """The latest status changes and notes across all issues, newest first."""
+    """The latest status changes and notes across all issues, newest first.
+
+    One thing that happened to several issues at once, such as a deploy run failing for every
+    fix it carried, is one entry: the newest issue's, with the others counted beside it.
+    """
     out = []
-    for event in store.recent_events(ACTIVITY_LIMIT):
+    by_text: dict[tuple[str, str], dict] = {}
+    for event in store.recent_events(ACTIVITY_SCAN):
         kind, label, _ = STATUS_LOOK.get(event["to_status"], ("queued", event["to_status"], ""))
         detail = _first_line(event["detail"])
         if len(detail) > ACTIVITY_TEXT_MAX:
             detail = detail[: ACTIVITY_TEXT_MAX - 1] + "…"
         changed = event["from_status"] != event["to_status"]
         text = f"{label}: {detail}" if changed and detail else label if changed else detail
-        failed = "failed" in detail.lower()
-        out.append(
-            {
-                "identifier": event["identifier"],
-                "issue_id": event["issue_id"],
-                "kind": "attn" if failed else kind,
-                "text": text,
-                "ago": ago(event["at"], now),
-            }
-        )
+        kind = "attn" if "failed" in detail.lower() else kind
+        if (same := by_text.get((kind, text))) is not None:
+            if event["issue_id"] != same["issue_id"] and event["issue_id"] not in same["others"]:
+                same["others"].append(event["issue_id"])
+            continue
+        if len(out) == ACTIVITY_LIMIT:
+            continue
+        entry = {
+            "identifier": event["identifier"],
+            "issue_id": event["issue_id"],
+            "kind": kind,
+            "text": text,
+            "ago": ago(event["at"], now),
+            "others": [],
+        }
+        by_text[(kind, text)] = entry
+        out.append(entry)
     return out

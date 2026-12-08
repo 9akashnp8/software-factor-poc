@@ -26,6 +26,11 @@ DEPLOY_QUEUE_SLACK = timedelta(minutes=5)
 TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T[\d:.]+Z ")
 
 
+def build_url(build_id: int) -> str:
+    """A pipeline run's page in Azure DevOps."""
+    return f"{ADO_PROJECT_API.removesuffix('/_apis')}/_build/results?buildId={build_id}"
+
+
 def ado_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         auth=("", config.ado_pat()),

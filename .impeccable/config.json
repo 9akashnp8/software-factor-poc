@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-11-26T08:58:50.102Z",
+        "reason": "Incumbent brand face, recorded in DESIGN.md Typography; user confirmed the voice naming Geist as a brand detail during /impeccable document"
+      }
+    ]
+  }
+}

@@ -16,6 +16,8 @@ from software_factory.queries import (
 from software_factory.utils import ssl_context
 
 LINEAR_API_URL = "https://api.linear.app/graphql"
+# The issue tracker's name as pages show it, so no page has to name the tracker itself
+NAME = "Linear"
 
 
 class LinearError(RuntimeError):

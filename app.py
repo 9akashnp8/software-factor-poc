@@ -13,7 +13,8 @@ from markupsafe import Markup
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from software_factory import (
-    assessment, config, dev_changes, evidence, factory_log, home, linear, metrics, plan_questions, reproduction, store,
+    assessment, config, dev_changes, evidence, factory_log, home, linear, metrics, plan_questions, pull_requests,
+    reproduction, store,
 )
 from software_factory import run_transcript as transcripts
 from software_factory.environment import branch_name
@@ -31,6 +32,7 @@ CSRFProtect(app)
 app.add_template_filter(home.ago, "ago")
 app.add_template_global(home.look, "look")
 app.add_template_filter(metrics.duration, "duration")
+app.add_template_global(linear.NAME, "tracker")
 
 
 def _load_users(spec: str) -> dict[str, str]:
@@ -98,10 +100,13 @@ def require_login():
 @app.route("/")
 def issue_home():
     issues = store.list_issues()
+    failures = home.deploy_failures(issues)
     return render_template(
         "issue_list.html",
         issues=issues,
-        groups=home.build_groups(issues),
+        groups=home.build_groups(issues, failures=failures),
+        failed_deploys=home.failed_deploys(failures),
+        build_url=pull_requests.build_url,
         load=home.load(issues),
         activity=home.activity(),
         todo_state=config.LINEAR_TODO_STATE,

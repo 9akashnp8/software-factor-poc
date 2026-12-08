@@ -10,84 +10,120 @@
         <label class="sf-input" for="filter">
             {{ ui.icon("search") }}
             <span class="sf-sr">Filter issues</span>
-            <input id="filter" type="search" class="sf-input-control sf-mono" placeholder="BEI-27, deploy, s05…" autocomplete="off" />
+            {# The example identifier is a real one, so the hint speaks the tracker's own numbering #}
+            <input id="filter" type="search" class="sf-input-control sf-mono" placeholder="{{ issues[0].identifier if issues else 'ID' }}, deploy, s05…" autocomplete="off" />
             <kbd class="sf-kbd" aria-hidden="true">/</kbd>
         </label>
+        {# Each meter names its limit in words: the hover text says what the number counts and what the limit does #}
         <div class="sf-meters">
-            {% for label, value, max in [("Runs", load.runs, load.max_runs), ("Slots", load.slots, load.max_slots)] %}
-            <span class="sf-meter">{{ label }}
+            {% for label, value, max, spoken, explain in [
+                ("Agents running", load.runs, load.max_runs, "agents running",
+                    "Agent runs going now. The worker runs at most " ~ load.max_runs ~ " at once; the rest wait in the queue."),
+                ("Slots in use", load.slots, load.max_slots, "slots in use",
+                    "Each issue being worked holds a slot: its own checkout, ports and database. Rows show it as s01, s02…"),
+            ] %}
+            <span class="sf-meter" title="{{ explain }}">
+                <span aria-hidden="true">{{ label }}</span>
                 <span class="sf-meter-bar" aria-hidden="true"><span style="width: {{ (100 * value / max) | round | int if max else 0 }}%"></span></span>
-                <b class="sf-mono">{{ value }}/{{ max }}</b></span>
+                <b class="sf-mono" aria-hidden="true">{{ value }}/{{ max }}</b>
+                <span class="sf-sr">{{ value }} of {{ max }} {{ spoken }}. {{ explain }}</span></span>
             {% endfor %}
-            <span class="sf-meter{% if load.triage_paused %} sf-meter-warn{% endif %}">Plans in review
+            {% set plans_explain = "Plans being written, reworked or waiting on your review. At " ~ load.max_plans ~ ", new bugs wait in the queue until you review one." %}
+            <span class="sf-meter{% if load.triage_paused %} sf-meter-warn{% endif %}" title="{{ plans_explain }}">
+                <span aria-hidden="true">Plans in review</span>
                 <span class="sf-meter-bar" aria-hidden="true"><span style="width: {{ (100 * load.plans / load.max_plans) | round | int if load.max_plans else 0 }}%"></span></span>
-                <b class="sf-mono">{{ load.plans }}/{{ load.max_plans }}</b>{% if load.triage_paused %}<span class="sf-meter-note">· triage paused</span>{% endif %}</span>
+                <b class="sf-mono" aria-hidden="true">{{ load.plans }}/{{ load.max_plans }}</b>{% if load.triage_paused %}<span class="sf-meter-note" aria-hidden="true">· new bugs waiting</span>{% endif %}
+                <span class="sf-sr">{{ load.plans }} of {{ load.max_plans }} plans in review{% if load.triage_paused %}, so new bugs are waiting{% endif %}. {{ plans_explain }}</span></span>
         </div>
     </div>
 
-    {% if issues %}
-    <div class="sf-tiles">
-        {% for g in groups %}
-            {% set attn = g.rows | selectattr('kind', 'equalto', 'attn') | list | length %}
-            {% set oldest = g.rows[0].ago if g.rows else '' %}
-            <button type="button" class="sf-tile sf-k-{{ g.kind }}{% if g.key in ('you', 'ship') and g.rows %} is-emphasis{% endif %}" data-focus="{{ g.key }}" aria-pressed="false">
-                <span class="sf-tile-top">{{ ui.status_icon(g.kind) }}<span>{{ g.name }}</span></span>
-                <span class="sf-tile-n sf-mono">{{ g.rows | length }}{% if g.key == 'run' %}<span class="sf-tile-max">/{{ load.max_runs }}</span>{% endif %}</span>
-                <span class="sf-tile-caption">
-                    {% if g.key == 'you' %}{{ attn }} blocked · {{ g.rows | length - attn }} to review
-                    {% elif g.key == 'run' %}{{ 'idle' if not g.rows else 'in progress' }}
-                    {% elif g.key == 'queued' %}{% if g.rows %}oldest {{ oldest }}{% else %}none waiting{% endif %}
-                    {% elif g.key == 'ship' %}PR → merge → deploy
-                    {% else %}deployed or released{% endif %}
-                </span>
-            </button>
-        {% endfor %}
+    {% for d in failed_deploys %}
+    <div class="sf-banner sf-banner-danger" role="status">
+        {{ ui.icon("alert") }}
+        <div class="sf-banner-body">
+            <strong>Deploy build <span class="sf-mono">{{ d.build }}</span> failed.</strong>
+            <div>{{ d.fixes }} merged {{ 'fix is' if d.fixes == 1 else 'fixes are' }} waiting on the next deploy and will ship when a later build succeeds.</div>
+            <p class="sf-raw">{{ d.reason }}</p>
+        </div>
+        <a class="sf-btn sf-btn-secondary sf-btn-sm sf-banner-action" href="{{ build_url(d.build) }}" rel="noopener noreferrer">Open build {{ d.build }}{{ ui.icon("external", 14) }}</a>
     </div>
+    {% endfor %}
+
+    {% if issues %}
+    <div class="sf-filter-line" data-filter-line hidden>
+        <span id="filter-status" data-filter-status></span>
+        <button type="button" class="sf-btn sf-btn-ghost sf-btn-sm" data-clear>Clear filter</button>
+    </div>
+    {# Announces what the filter leaves on screen; stays in the DOM so readers hear every change #}
+    <p class="sf-sr" role="status" aria-live="polite" data-filter-announce></p>
 
     <div class="sf-board">
         <div class="sf-groups">
+            <div class="sf-panel sf-empty" data-no-match hidden>
+                <p class="sf-empty-title" data-no-match-title>No issues match</p>
+                <p class="sf-empty-body">The filter looks at identifiers, titles, statuses and slots.</p>
+                <button type="button" class="sf-btn sf-btn-secondary sf-btn-sm" data-clear>Clear filter</button>
+            </div>
+            {# An empty group is its header alone, and neighbouring empty groups share one quiet strip:
+               the zero says it, and the groups with work stay close together #}
+            {% set strip = namespace(open=false) %}
             {% for g in groups %}
-            <section class="sf-panel" data-group="{{ g.key }}" aria-labelledby="group-{{ g.key }}">
+            {% set attn = g.rows | selectattr('kind', 'equalto', 'attn') | list | length %}
+            {% if g.rows and strip.open %}</div>{% set strip.open = false %}{% endif %}
+            {% if not g.rows and not strip.open %}<div class="sf-panel sf-idle" data-idle>{% set strip.open = true %}{% endif %}
+            <section class="{{ 'sf-panel' if g.rows else 'is-empty' }}" data-group="{{ g.key }}" aria-labelledby="group-{{ g.key }}">
                 <div class="sf-group-head sf-k-{{ g.kind }}">
                     {{ ui.status_icon(g.kind) }}
                     <h2 id="group-{{ g.key }}">{{ g.name }}</h2>
-                    <span class="sf-mono" data-count>{{ g.rows | length }}</span>
-                    {% if g.hint %}<span class="sf-group-hint">{{ g.hint }}</span>{% endif %}
+                    <span class="sf-group-n sf-mono" data-count>{{ g.rows | length }}</span>
+                    {% if g.key == 'you' and attn %}
+                        <span class="sf-group-fact"><b class="is-attn">{{ attn }} blocked</b>{% if g.rows | length > attn %} · {{ g.rows | length - attn }} to review{% endif %}</span>
+                    {% elif g.key == 'ship' and attn %}
+                        <span class="sf-group-fact"><b class="is-attn">{{ attn }} failed to deploy</b></span>
+                    {% elif g.key == 'queued' and g.rows %}
+                        <span class="sf-group-fact">oldest {{ g.rows[0].ago }}</span>
+                    {% elif g.key == 'run' and not g.rows and load.triage_paused %}
+                        <span class="sf-group-fact">New bugs wait in the queue while {{ load.plans }} of {{ load.max_plans }} plans are in review. Reviewing a plan, or posting its question for QA, makes room.</span>
+                    {% endif %}
+                    {% if g.hint and g.rows %}<span class="sf-group-hint">{{ g.hint }}</span>{% endif %}
                 </div>
-                {% if not g.rows %}
-                    <div class="sf-empty is-compact" style="border-top: 1px solid var(--line)"><p class="sf-empty-body">
-                        {% if g.key == 'run' and load.triage_paused %}Nothing running. Triage is paused while {{ load.plans }} of {{ load.max_plans }} plan-review places are taken: reviewing a plan, or posting its question for QA, frees one.
-                        {% else %}Nothing here.{% endif %}
-                    </p></div>
-                {% else %}
-                <div class="sf-scroll"><div class="sf-rows">
+                {% if g.rows %}
+                <div class="sf-scroll"><div class="sf-rows" id="rows-{{ g.key }}">
                     {% for r in g.rows %}
                     {% set i = r.issue %}
                     {% set href = url_for('issue_detail', issue_id=i.id) %}
                     <div class="sf-row" data-row{% if g.peek is not none and loop.index > g.peek %} hidden data-extra{% endif %}
                          data-text="{{ (i.identifier ~ ' ' ~ i.title ~ ' ' ~ r.label ~ ' ' ~ (('s%02d' % i.slot) if i.slot else '')) | lower }}">
                         {{ ui.status(r.kind, r.label) }}
-                        <a class="sf-row-id sf-mono" href="{{ href }}">{{ i.identifier }}</a>
+                        {# One link per row: the title, stretched over the whole row. Its name carries the next step,
+                           which is drawn on the right; only a link going somewhere else (the PR) stands on its own #}
+                        <span class="sf-row-id sf-mono">{{ i.identifier }}</span>
                         <div class="sf-row-title">
-                            <a class="sf-ell" href="{{ href }}">{{ i.title }}</a>
+                            <a class="sf-ell sf-row-link" href="{{ href }}">{{ i.title }}{% if r.next_step %}<span class="sf-sr">: {{ r.next_step }}</span>{% endif %}</a>
                             {% if r.reason %}<span class="sf-ell sf-mono sf-row-reason" title="{{ r.reason }}">{{ r.reason }}</span>{% endif %}
                         </div>
-                        <span class="sf-row-meta sf-mono">{{ ('s%02d' % i.slot) if i.slot else '—' }}</span>
-                        <span class="sf-row-meta sf-mono" title="{{ i.updated_at }}">{{ r.ago }}</span>
+                        <span class="sf-row-meta sf-mono">
+                            {% if i.slot %}<span><span class="sf-sr">Slot </span>{{ 's%02d' % i.slot }}</span>
+                            {% else %}<span class="is-none"><span aria-hidden="true">—</span><span class="sf-sr">No slot</span></span>{% endif %}
+                            <span title="{{ i.updated_at }}"><span class="sf-sr">Updated </span>{{ r.ago }}<span class="sf-sr"> ago</span></span>
+                        </span>
                         {% if r.next_step %}
-                            <a class="sf-row-next" href="{{ href }}">{{ r.next_step }}{{ ui.icon("arrow-right", 14) }}</a>
+                            <span class="sf-row-next" aria-hidden="true">{{ r.next_step }}{{ ui.icon("arrow-right", 14) }}</span>
                         {% elif i.pr_url and g.key == 'ship' %}
-                            <a class="sf-row-next" href="{{ i.pr_url }}" rel="noopener noreferrer">PR{{ ui.icon("external", 14) }}</a>
+                            <a class="sf-row-next sf-row-own" href="{{ i.pr_url }}" rel="noopener noreferrer">PR<span class="sf-sr"> for {{ i.identifier }}, opens the pull request</span>{{ ui.icon("external", 14) }}</a>
                         {% else %}<span></span>{% endif %}
                     </div>
                     {% endfor %}
                 </div></div>
                 {% if g.peek is not none and g.rows | length > g.peek %}
-                <div class="sf-group-more"><button type="button" class="sf-btn sf-btn-ghost sf-btn-sm" data-toggle>Show {{ g.rows | length - g.peek }} more</button></div>
+                {% set extra = g.rows | length - g.peek %}
+                <div class="sf-group-more"><button type="button" class="sf-btn sf-btn-ghost sf-btn-sm" data-toggle aria-expanded="false" aria-controls="rows-{{ g.key }}"
+                        data-more="{{ ('Show all %d' if g.peek == 0 else 'Show %d more') | format(extra) }}"><span data-toggle-label>{{ ('Show all %d' if g.peek == 0 else 'Show %d more') | format(extra) }}</span><span class="sf-sr"> in {{ g.name }}</span></button></div>
                 {% endif %}
                 {% endif %}
             </section>
             {% endfor %}
+            {% if strip.open %}</div>{% endif %}
         </div>
 
         <aside class="sf-panel sf-side" aria-labelledby="activity">
@@ -98,7 +134,7 @@
                 <li class="sf-event sf-k-{{ e.kind }}">
                     <span class="sf-event-ago sf-mono">{{ e.ago }}</span>
                     <span class="sf-event-mark">{{ ui.status_icon(e.kind, 12) }}</span>
-                    <span class="sf-event-text"><a class="sf-event-id sf-mono" href="{{ url_for('issue_detail', issue_id=e.issue_id) }}">{{ e.identifier }}</a>{{ e.text }}</span>
+                    <span class="sf-event-text"><a class="sf-event-id sf-mono" href="{{ url_for('issue_detail', issue_id=e.issue_id) }}">{{ e.identifier }}</a>{% if e.others %}<span class="sf-event-others">and {{ e.others | length }} more</span>{% endif %}{{ e.text }}</span>
                 </li>
                 {% endfor %}
             </ol>
@@ -109,43 +145,71 @@
     </div>
 
     <script>
-        // Tiles focus one group, the filter narrows rows, "show more" opens a group's extra rows
+        // The filter narrows rows, "show more" opens a group's extra rows.
+        // The filter lives in the URL, so a reload or Back keeps it.
         (function () {
             const sections = [...document.querySelectorAll('.home [data-group]')];
             const filter = document.getElementById('filter');
-            const tiles = [...document.querySelectorAll('.home .sf-tile')];
-            let focus = null;
+            const line = document.querySelector('[data-filter-line]');
+            const lineText = document.querySelector('[data-filter-status]');
+            const announce = document.querySelector('[data-filter-announce]');
+            const noMatch = document.querySelector('[data-no-match]');
+            const noMatchTitle = document.querySelector('[data-no-match-title]');
+            filter.value = new URLSearchParams(location.search).get('q') || '';
             const opened = new Set();
+            let spoken = '';
+
+            const issues = (n) => n + (n === 1 ? ' issue' : ' issues');
 
             function refresh() {
-                const q = filter.value.trim().toLowerCase();
+                const raw = filter.value.trim();
+                const q = raw.toLowerCase();
+                let shown = 0, total = 0;
                 for (const s of sections) {
                     const key = s.dataset.group;
                     const rows = [...s.querySelectorAll('[data-row]')];
-                    const showAll = q || focus === key || opened.has(key);
+                    const showAll = q || opened.has(key);
                     let matches = 0;
                     for (const r of rows) {
                         const match = !q || r.dataset.text.includes(q);
                         if (match) matches++;
                         r.hidden = !(match && (showAll || !r.hasAttribute('data-extra')));
                     }
-                    s.hidden = (focus && focus !== key) || (q && rows.length > 0 && matches === 0);
+                    shown += matches;
+                    total += rows.length;
+                    s.hidden = q && matches === 0;
                     const count = s.querySelector('[data-count]');
                     if (count) count.textContent = q ? matches + ' of ' + rows.length : rows.length;
                     const toggle = s.querySelector('[data-toggle]');
                     if (toggle) {
-                        const extra = rows.filter((r) => r.hasAttribute('data-extra')).length;
-                        toggle.parentElement.hidden = !!q || focus === key;
-                        toggle.textContent = opened.has(key) ? 'Show fewer' : 'Show ' + extra + ' more';
+                        toggle.parentElement.hidden = !!q;
+                        toggle.setAttribute('aria-expanded', String(opened.has(key)));
+                        toggle.querySelector('[data-toggle-label]').textContent = opened.has(key) ? 'Show fewer' : toggle.dataset.more;
                     }
                 }
-                for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.focus === focus));
+
+                // The strip of empty groups has nothing to match, so it steps aside while filtering
+                for (const strip of document.querySelectorAll('[data-idle]')) strip.hidden = !!q;
+
+                // Say what the filter leaves on screen, with the way back to everything beside it
+                const text = q ? shown + ' of ' + issues(total) + ' match “' + raw + '”' : '';
+                lineText.textContent = text;
+                line.hidden = !text;
+                noMatch.hidden = !(q && shown === 0);
+                noMatchTitle.textContent = 'No issues match “' + raw + '”';
+                if (text !== spoken) announce.textContent = spoken = text;
+
+                const url = new URL(location.href);
+                raw ? url.searchParams.set('q', raw) : url.searchParams.delete('q');
+                if (url.href !== location.href) history.replaceState(null, '', url);
             }
 
-            for (const t of tiles) t.addEventListener('click', () => {
-                focus = focus === t.dataset.focus ? null : t.dataset.focus;
+            function clear() {
+                filter.value = '';
                 refresh();
-            });
+                filter.focus();
+            }
+
             for (const s of sections) {
                 const toggle = s.querySelector('[data-toggle]');
                 if (toggle) toggle.addEventListener('click', () => {
@@ -154,19 +218,39 @@
                     refresh();
                 });
             }
+            for (const b of document.querySelectorAll('[data-clear]')) b.addEventListener('click', clear);
             filter.addEventListener('input', refresh);
-            // "/" jumps to the filter from anywhere but a text field
-            document.addEventListener('keydown', (e) => {
-                if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select')) return;
-                e.preventDefault();
-                filter.focus();
+            filter.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && filter.value) { e.preventDefault(); filter.value = ''; refresh(); }
             });
+
+            // "/" jumps to the filter; j and k step through the visible rows, Enter opens the one in focus
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+                if (e.key === '/') {
+                    e.preventDefault();
+                    filter.focus();
+                    return;
+                }
+                if (e.key !== 'j' && e.key !== 'k') return;
+                const rows = [...document.querySelectorAll('.home [data-row]')].filter((r) => !r.hidden && !r.closest('[hidden]'));
+                if (!rows.length) return;
+                e.preventDefault();
+                const at = rows.findIndex((r) => r.contains(document.activeElement));
+                const next = at === -1 ? (e.key === 'j' ? 0 : rows.length - 1)
+                    : Math.min(rows.length - 1, Math.max(0, at + (e.key === 'j' ? 1 : -1)));
+                const link = rows[next].querySelector('.sf-row-link');
+                link.focus();
+                link.scrollIntoView({ block: 'nearest' });
+            });
+
+            refresh();
         })();
     </script>
     {% else %}
         <div class="sf-panel sf-empty">
             <p class="sf-empty-title">No issues yet</p>
-            <p class="sf-empty-body">The worker picks up Linear issues in {{ todo_state }} with the {{ bug_label }} label. They appear here as soon as triage starts.</p>
+            <p class="sf-empty-body">The worker picks up {{ tracker }} issues in {{ todo_state }} with the {{ bug_label }} label. They appear here as soon as triage starts.</p>
         </div>
     {% endif %}
 {% endblock %}

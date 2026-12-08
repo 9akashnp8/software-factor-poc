@@ -51,7 +51,7 @@
 
 {% macro linear_state(flow) -%}
 {% set kind = {"todo": "queued", "in-progress": "run", "pending-deployment": "ship", "in-review": "done"}[flow.linear] %}
-<span class="sf-linear sf-k-{{ kind }}" title="State in Linear"><span class="sf-linear-src">Linear</span>{{ status_icon(kind, 12) }}<span>{{ flow.linear_label }}</span></span>
+<span class="sf-linear sf-k-{{ kind }}" title="State in {{ tracker }}"><span class="sf-linear-src">{{ tracker }}</span>{{ status_icon(kind, 12) }}<span>{{ flow.linear_label }}</span></span>
 {%- endmacro %}
 
 {% macro pipeline(flow, show_linear=true) -%}
