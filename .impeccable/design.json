@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T11:07:38.578375+00:00",
+  "title": "Design System: Software Factory",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Console Grey",
+        "canonical": "#f7f7f8",
+        "tonalRamp": [
+          "#565657",
+          "#888888",
+          "#c1c1c1",
+          "#f7f7f8",
+          "#f9f9fa",
+          "#fbfbfc",
+          "#fdfdfd",
+          "#fefefe"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#595959",
+          "#8c8c8c",
+          "#c7c7c7",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#17171c",
+        "tonalRamp": [
+          "#08080a",
+          "#0d0d0f",
+          "#121216",
+          "#17171c",
+          "#5d5d60",
+          "#979799",
+          "#cccccd",
+          "#ececed"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#5d5d6a",
+        "tonalRamp": [
+          "#212125",
+          "#33333a",
+          "#494953",
+          "#5d5d6a",
+          "#8e8e97",
+          "#b6b6bc",
+          "#dbdbde",
+          "#f2f2f3"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e6e6ea",
+        "tonalRamp": [
+          "#505052",
+          "#7e7e81",
+          "#b3b3b7",
+          "#e6e6ea",
+          "#eeeef0",
+          "#f4f4f6",
+          "#fafafa",
+          "#fdfdfd"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Operator Blue",
+        "canonical": "#2b54d4",
+        "tonalRamp": [
+          "#0f1d4a",
+          "#182e75",
+          "#2242a5",
+          "#2b54d4",
+          "#6b87e1",
+          "#a0b2ec",
+          "#d0d9f6",
+          "#eef1fc"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Alarm Red",
+        "canonical": "#c42d1d",
+        "tonalRamp": [
+          "#45100a",
+          "#6c1910",
+          "#992317",
+          "#c42d1d",
+          "#d66c61",
+          "#e4a099",
+          "#f2d1cd",
+          "#faeeed"
+        ]
+      },
+      "agent": {
+        "role": "secondary",
+        "displayName": "Agent Violet",
+        "canonical": "#6b3fd1",
+        "tonalRamp": [
+          "#251649",
+          "#3b2373",
+          "#5331a3",
+          "#6b3fd1",
+          "#9779df",
+          "#bca9ea",
+          "#ded5f5",
+          "#f3f0fb"
+        ]
+      },
+      "ship": {
+        "role": "secondary",
+        "displayName": "Ship Amber",
+        "canonical": "#9a5300",
+        "tonalRamp": [
+          "#361d00",
+          "#552e00",
+          "#784100",
+          "#9a5300",
+          "#b8874c",
+          "#d2b28c",
+          "#e9d9c7",
+          "#f7f1eb"
+        ]
+      },
+      "done": {
+        "role": "secondary",
+        "displayName": "Done Green",
+        "canonical": "#157a3e",
+        "tonalRamp": [
+          "#072b16",
+          "#0c4322",
+          "#105f30",
+          "#157a3e",
+          "#5ba278",
+          "#96c3a8",
+          "#cce2d5",
+          "#ecf4f0"
+        ]
+      },
+      "queued": {
+        "role": "neutral",
+        "displayName": "Queued Grey",
+        "canonical": "#6b6b78",
+        "tonalRamp": [
+          "#25252a",
+          "#3b3b42",
+          "#53535e",
+          "#6b6b78",
+          "#9797a0",
+          "#bcbcc2",
+          "#dedee1",
+          "#f3f3f4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page h1."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Issue-page section heads."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Panel and group headers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default for rows, forms and rail panels."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "Plans, issue context and agent messages at the 15px reading size. Prose h1 and h2 take the 16px Headline size; h3 and h4 stay at 15px, weight 600."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, status text, meta."
+      },
+      "overline": {
+        "displayName": "Overline",
+        "purpose": "Uppercase rail section labels."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "The number on a summary tile (Metrics, transcript header), in mono. Not used on the home board."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Ids, paths, code, tool calls."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pop",
+        "value": "0 1px 2px rgba(16,17,20,0.06), 0 8px 24px rgba(16,17,20,0.10)",
+        "purpose": "The sticky decision bar only."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 2px #ffffff, 0 0 0 4px #2b54d4",
+        "purpose": "Shared focus ring on every control."
+      },
+      {
+        "name": "focus-ring-inset",
+        "value": "inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--surface)",
+        "purpose": "The shared ring drawn inward, for a control that fills a box that clips its overflow: issue rows, reading tabs, the PR description toggle, transcript tool-call rows."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "120ms ease",
+        "purpose": "Background, border and colour changes on controls."
+      },
+      {
+        "name": "spin",
+        "value": "2.4s linear infinite",
+        "purpose": "Running status glyph only (700ms for button spinners). Disabled under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rows-stack",
+        "value": "820px (container query on the row group)"
+      },
+      {
+        "name": "compact",
+        "value": "640px"
+      },
+      {
+        "name": "issue-split",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one confirming action on a surface.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Approve plan</button>",
+      "css": ".ds-btn{font:500 13px/20px var(--font-sans,Geist,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}.ds-btn:focus-visible{outline:2px solid transparent;box-shadow:var(--focus-ring)}.ds-btn-primary{background:var(--ink);color:var(--on-ink)}.ds-btn-primary:hover{background:var(--ink-muted)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A bordered alternative, such as Refresh plan.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Refresh plan</button>",
+      "css": ".ds-btn{font:500 13px/20px var(--font-sans,Geist,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}.ds-btn:focus-visible{outline:2px solid transparent;box-shadow:var(--focus-ring)}.ds-btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--field)}.ds-btn-secondary:hover{background:var(--hover)}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive or irreversible, such as Release issue.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Release issue</button>",
+      "css": ".ds-btn{font:500 13px/20px var(--font-sans,Geist,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}.ds-btn:focus-visible{outline:2px solid transparent;box-shadow:var(--focus-ring)}.ds-btn-danger{background:var(--surface);color:var(--danger);border-color:var(--field)}.ds-btn-danger:hover{background:var(--danger);color:var(--on-danger);border-color:var(--danger)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis toolbar action.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Enable notifications</button>",
+      "css": ".ds-btn{font:500 13px/20px var(--font-sans,Geist,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background-color 120ms ease,color 120ms ease}.ds-btn:focus-visible{outline:2px solid transparent;box-shadow:var(--focus-ring)}.ds-btn-ghost{background:transparent;color:var(--ink)}.ds-btn-ghost:hover{background:var(--hover)}"
+    },
+    {
+      "name": "Filter Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Search field with a leading icon and a keyboard hint.",
+      "html": "<label class=\"ds-input\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.25\"/><path d=\"M10.25 10.25l3.25 3.25\"/></svg><input class=\"ds-input-control\" type=\"search\" placeholder=\"BEI-27, deploy, s05…\"/><kbd class=\"ds-kbd\">/</kbd></label>",
+      "css": ".ds-input{display:flex;align-items:center;gap:8px;width:260px;min-height:34px;padding:0 10px;box-sizing:border-box;background:var(--surface);border:1px solid var(--field);border-radius:6px;color:var(--ink-muted);font:13px/20px var(--font-sans,Geist,system-ui,sans-serif)}.ds-input:focus-within{outline:2px solid transparent;box-shadow:var(--focus-ring)}.ds-input-control{flex:1;min-width:0;font:inherit;color:var(--ink);background:transparent;border:0;outline:0;padding:0}.ds-kbd{font-family:var(--font-mono,monospace);font-size:11px;line-height:16px;min-width:18px;padding:0 5px;text-align:center;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;background:var(--surface);color:var(--ink-muted)}"
+    },
+    {
+      "name": "Status",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Shape-coded icon plus label; colour is the next actor.",
+      "html": "<span class=\"ds-status\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"7\" cy=\"7\" r=\"2.5\" fill=\"currentColor\"/></svg>To review</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:8px;padding:2px 8px 2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:500 12px/16px var(--font-sans,Geist,system-ui,sans-serif);white-space:nowrap}"
+    },
+    {
+      "name": "Summary Tile",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "A static count with a caption, for run and metric summaries. Not a control; the home board does not use tiles.",
+      "html": "<div class=\"ds-tile\"><span class=\"ds-tile-top\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6.25\" fill=\"currentColor\"/></svg><span>Verification failures</span></span><span class=\"ds-tile-n\">16</span><span class=\"ds-tile-cap\">44 passed before the PR</span></div>",
+      "css": ".ds-tile{font:13px/20px var(--font-sans,Geist,system-ui,sans-serif);display:flex;flex-direction:column;gap:6px;min-width:160px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--ink)}.ds-tile-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--danger)}.ds-tile-top>span{color:var(--ink)}.ds-tile-n{font:500 26px/32px var(--font-mono,monospace);letter-spacing:-.02em}.ds-tile-cap{font-size:12px;line-height:16px;color:var(--ink-muted)}"
+    },
+    {
+      "name": "Group Header",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Heads each home-board group: icon, name, mono count, one actionable fact (red when blocking), and an order hint at the right.",
+      "html": "<div class=\"ds-group\"><div class=\"ds-group-head\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"6.25\" fill=\"currentColor\"/></svg><h2>Needs you</h2><span class=\"ds-group-n\">6</span><span class=\"ds-group-fact\"><b>2 blocked</b> · 4 to review</span><span class=\"ds-group-hint\">Blocked issues, then plans to review, oldest first</span></div></div>",
+      "css": ".ds-group{background:var(--surface);border:1px solid var(--line);border-radius:10px;font:13px/20px var(--font-sans,Geist,system-ui,sans-serif)}.ds-group-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;color:var(--danger)}.ds-group-head h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}.ds-group-n{font:500 14px/20px var(--font-mono,monospace);color:var(--ink)}.ds-group-fact{font-size:12px;line-height:16px;color:var(--ink-muted)}.ds-group-fact b{color:var(--danger);font-weight:600}.ds-group-hint{margin-left:auto;font-size:12px;color:var(--ink-muted)}"
+    },
+    {
+      "name": "Issue Row",
+      "kind": "custom",
+      "refersTo": "issue-row",
+      "description": "The 44px unit of the board: status, id, title, slot and age, next step. The title is the only link and stretches over the row; focus draws the inset ring on the row edge.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-row-status\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"7\" cy=\"7\" r=\"2.5\" fill=\"currentColor\"/></svg>plan ready</span><span class=\"ds-row-id\">BEI-27</span><span class=\"ds-row-title\"><a class=\"ds-row-link\" href=\"#\">Chat answer cites a deleted policy</a></span><span class=\"ds-row-meta\"><span>s04</span><span>4m</span></span><span class=\"ds-row-next\" aria-hidden=\"true\">Review plan →</span></div>",
+      "css": ".ds-row{position:relative;display:grid;grid-template-columns:140px 72px minmax(0,1fr) 102px 112px;gap:14px;align-items:center;min-height:44px;padding:0 16px;background:var(--surface);border-top:1px solid var(--line);font:13px/20px var(--font-sans,Geist,system-ui,sans-serif);color:var(--ink)}.ds-row:hover,.ds-row:focus-within{background:var(--hover)}.ds-row-status{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--accent)}.ds-row-id{font:500 13px var(--font-mono,monospace)}.ds-row-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-row-link{font-weight:500;color:var(--ink);text-decoration:none;outline:2px solid transparent}.ds-row-link::after{content:\"\";position:absolute;inset:0}.ds-row:hover .ds-row-link{color:var(--link);text-decoration:underline;text-underline-offset:2px}.ds-row-link:focus-visible::after{box-shadow:var(--focus-ring-inset,inset 0 0 0 2px #2b54d4,inset 0 0 0 4px #fff)}.ds-row-meta{display:grid;grid-template-columns:40px 48px;gap:14px;font:12px var(--font-mono,monospace);color:var(--ink-muted)}.ds-row-next{justify-self:end;font-size:12px;font-weight:600;color:var(--link);white-space:nowrap}"
+    },
+    {
+      "name": "Decision Bar",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Sticky bar holding the approve, rework and release decision; the only shadowed element.",
+      "html": "<div class=\"ds-decision\"><div class=\"ds-decision-copy\"><strong>Approve this plan?</strong><span>The worker implements it and opens a PR.</span></div><div class=\"ds-decision-actions\"><button class=\"ds-b ds-b-sec\">Send back</button><button class=\"ds-b ds-b-pri\">Approve plan</button></div></div>",
+      "css": ".ds-decision{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 16px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow-pop);font:13px/20px var(--font-sans,Geist,system-ui,sans-serif);color:var(--ink)}.ds-decision-copy{flex:1 1 260px;display:flex;flex-direction:column}.ds-decision-copy strong{font-weight:600}.ds-decision-copy span{font-size:12px;line-height:18px;color:var(--ink-muted)}.ds-decision-actions{display:flex;gap:8px;margin-left:auto}.ds-b{font:500 13px/20px var(--font-sans,Geist,system-ui,sans-serif);height:34px;padding:0 12px;border-radius:6px;border:1px solid transparent;cursor:pointer}.ds-b:focus-visible{outline:2px solid transparent;box-shadow:var(--focus-ring)}.ds-b-pri{background:var(--ink);color:var(--on-ink)}.ds-b-pri:hover{background:var(--ink-muted)}.ds-b-sec{background:var(--surface);color:var(--ink);border-color:var(--field)}.ds-b-sec:hover{background:var(--hover)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Flight Console",
+    "overview": "A calm operations desk for one operator. Agents work in the background and the page shows only what changed and who acts next. It is dense but never loud: cool-grey canvas, white panels outlined by hairlines, Geist at 13px, and one saturated colour per kind of next actor. Nothing decorates. When something needs a person, the page says so with shape, label and colour together.\n\nThe system is quiet, precise and without flourish. Brand lives in small details: the two-tone wordmark square (ink with an accent corner), Geist and Geist Mono, tabular numerals on every count. The reading column (plans, issue context, PR bodies) is the one place type grows to 15px, because that is where the operator actually thinks.\n\nIt rejects marketing gloss, decorative gradients, glassmorphism, hero-metric dashboards, and any colour that doesn't map to a status or an action.",
+    "keyCharacteristics": [
+      "Hairline-bordered panels on a cool-grey canvas; flat at rest.",
+      "Six status families, one per next actor, each carried by colour, icon shape and a text label.",
+      "Dense rows (44px), 13px body, mono for ids, counts, paths and times.",
+      "Light by default; dark follows the system setting or `data-theme=\"dark\"`, with every token redefined.",
+      "A single sticky decision bar is the only floating, shadowed element."
+    ],
+    "rules": [
+      {
+        "name": "The Next Actor Rule",
+        "body": "A colour answers \"who acts next?\": blue is you, violet is an agent, amber is the ship pipeline, red is blocked, green is finished, grey is waiting. A hue is never used for emphasis alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Colour Alone Rule",
+        "body": "Every status carries a shape-coded icon (filled, ringed, half, spinning, dashed) and a text label. Colour reinforces; it is never the only signal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reading Size Rule",
+        "body": "Only text a person reads to decide (plans, context, agent messages) is 15px. Everything operable stays at 13px or smaller.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono For Data Rule",
+        "body": "Anything that is an identifier or a measurement (BEI-27, `3/5`, 4m, branch names) is set in Geist Mono with tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Unclipped Ring Rule",
+        "body": "A focus ring is never cut off. If a control sits flush against the edge of a container that clips overflow, its ring is drawn inward; if its hit area is larger than its label, the ring circles the label.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Flat Until Floating Rule",
+        "body": "A surface gets a shadow only when it floats above content that scrolls under it. Cards, panels and rows never do.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do colour by next actor (blue, violet, amber, red, green, grey) and always pair it with an icon shape and a label.",
+      "Do set ids, counts, paths and times in Geist Mono with tabular figures.",
+      "Do keep panels flat, 1px Hairline, 10px radius; use the Pop shadow only on a floating bar.",
+      "Do use `var(--…)` tokens and redefine every one for dark mode.",
+      "Do keep prose to 72ch and 15px for text a person reads to decide.",
+      "Do put the consequence beside an action (the \"Other actions\" rows) so the button never stands alone.",
+      "Do show one focus ring everywhere (2px surface, 2px accent) and keep it visible on every control; draw it inward where a container would clip it.",
+      "Do put a group's count and its one actionable fact in its header, and give each row exactly one link to its issue."
+    ],
+    "donts": [
+      "Don't use a status hue for decoration or emphasis that isn't a status.",
+      "Don't convey state by colour alone.",
+      "Don't add gradients, glass blur, glow, or large hero numbers.",
+      "Don't put a row of summary tiles above the home board's groups; the counts belong in the group headers.",
+      "Don't introduce a second font family or weights outside 400–600.",
+      "Don't shadow cards or rows, or nest panels inside panels.",
+      "Don't round controls past 6px or panels past 10px; only status pills and meter bars are full-round.",
+      "Don't use tracker-specific wording or logos as part of the system's own vocabulary; a tracker's names belong to its integration (see PRODUCT.md)."
+    ]
+  }
+}

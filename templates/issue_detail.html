@@ -25,7 +25,7 @@
             {{ ui.status(kind, label, tinted=true) }}
             {% if linear_writeback and not flow.stopped %}{{ ui.linear_state(flow) }}{% endif %}
             <span class="sf-muted sf-mono" title="{{ issue.updated_at }}">{{ issue.updated_at | ago }} ago</span>
-            {% if issue.url %}<a href="{{ issue.url }}" rel="noopener noreferrer">Open in Linear{{ ui.icon("external", 14) }}</a>{% endif %}
+            {% if issue.url %}<a href="{{ issue.url }}" rel="noopener noreferrer">Open in {{ tracker }}{{ ui.icon("external", 14) }}</a>{% endif %}
         </div>
         <h1>{{ issue.title or issue.identifier }}</h1>
     </div>
@@ -39,12 +39,12 @@
     {% if flow.stopped %}
     <div class="sf-banner" role="status">
         {{ ui.icon("x") }}
-        <div class="sf-banner-body"><strong>{{ label | capitalize }}.</strong>The worktree, branch and slot are freed; Linear and any PR are left as they were.</div>
+        <div class="sf-banner-body"><strong>{{ label | capitalize }}.</strong>The worktree, branch and slot are freed; {{ tracker }} and any PR are left as they were.</div>
     </div>
     {% else %}
     <div class="sf-panel sf-flow">
         {{ ui.pipeline(flow, show_linear=linear_writeback) }}
-        {% if linear_writeback %}<p class="sf-flow-note">The worker moves the issue in Linear as it goes: {{ flow.bands[1].label }} when implementation starts, {{ flow.bands[2].label }} when the PR is merged, {{ flow.bands[3].label }} when the deploy completes.</p>{% endif %}
+        {% if linear_writeback %}<p class="sf-flow-note">The worker moves the issue in {{ tracker }} as it goes: {{ flow.bands[1].label }} when implementation starts, {{ flow.bands[2].label }} when the PR is merged, {{ flow.bands[3].label }} when the deploy completes.</p>{% endif %}
     </div>
     {% endif %}
 
@@ -91,7 +91,7 @@
     {% if issue.status == 'awaiting-qa-answer' %}
     <div class="sf-banner">
         {{ ui.icon("external") }}
-        <div class="sf-banner-body"><p><strong>Waiting on QA.</strong>The question is on the Linear issue. This plan doesn't hold a plan-review place meanwhile, so new bugs keep being triaged. When QA answers, send the answer as rework.</p></div>
+        <div class="sf-banner-body"><p><strong>Waiting on QA.</strong>The question is on the {{ tracker }} issue. This plan doesn't hold a plan-review place meanwhile, so new bugs keep being triaged. When QA answers, send the answer as rework.</p></div>
     </div>
     {% elif no_fix and 'rework' in actions %}
     {% if reviewer_ask %}
@@ -110,12 +110,12 @@
         <form class="sf-panel sf-qa-question" method="post" action="{{ url_for('post_qa_question', issue_id=issue.id) }}">
             {{ ui.csrf() }}
             <div class="sf-field">
-                <label class="sf-field-label" for="question">{% if works %}The planner found the code working as designed. Edit its explanation, then post it on the Linear issue.{% else %}The planner couldn't reproduce the bug. Edit its question, then post it on the Linear issue.{% endif %}</label>
+                <label class="sf-field-label" for="question">{% if works %}The planner found the code working as designed. Edit its explanation, then post it on the {{ tracker }} issue.{% else %}The planner couldn't reproduce the bug. Edit its question, then post it on the {{ tracker }} issue.{% endif %}</label>
                 <div class="sf-input is-multiline"><textarea id="question" class="sf-input-control" name="question" rows="4" required>{% if works %}{{ repro.explanation }}{% else %}{{ repro.qa_question }}{% endif %}</textarea></div>
-                <p class="sf-field-hint">{% if linear_writeback %}Posted as a comment, as the factory's Linear user, mentioning whoever reported the issue, with the {{ clarification_label }} label. When QA answers, send the answer as rework.{% else %}Posting is off while SF_LINEAR_WRITEBACK=0.{% endif %}</p>
+                <p class="sf-field-hint">{% if linear_writeback %}Posted as a comment, as the factory's {{ tracker }} user, mentioning whoever reported the issue, with the {{ clarification_label }} label. When QA answers, send the answer as rework.{% else %}Posting is off while SF_LINEAR_WRITEBACK=0.{% endif %}</p>
             </div>
             <div class="sf-decision-actions">
-                <button type="submit" class="sf-btn sf-btn-primary"{% if not linear_writeback %} disabled{% endif %}>{{ ui.icon("external", 14) }}<span>Post to Linear</span></button>
+                <button type="submit" class="sf-btn sf-btn-primary"{% if not linear_writeback %} disabled{% endif %}>{{ ui.icon("external", 14) }}<span>Post to {{ tracker }}</span></button>
             </div>
         </form>
     </section>
@@ -443,9 +443,9 @@
                 <li class="sf-action">
                     <form method="post" action="{{ url_for('release_issue', issue_id=issue.id) }}"
                           {% if issue.pr_url %}
-                          onsubmit="return confirm('Abandon this issue\'s PR if it\'s still open, delete its branch on origin, drop its database and remove its worktree? Uncommitted work in the worktree is lost. Linear is left as it is.');"
+                          onsubmit="return confirm('Abandon this issue\'s PR if it\'s still open, delete its branch on origin, drop its database and remove its worktree? Uncommitted work in the worktree is lost. {{ tracker }} is left as it is.');"
                           {% else %}
-                          onsubmit="return confirm('Drop this issue\'s database and remove its worktree and branch? Uncommitted work in the worktree is lost. Linear is left as it is.');"
+                          onsubmit="return confirm('Drop this issue\'s database and remove its worktree and branch? Uncommitted work in the worktree is lost. {{ tracker }} is left as it is.');"
                           {% endif %}>
                         {{ ui.csrf() }}
                         <button type="submit" class="sf-btn sf-btn-danger sf-btn-sm">{{ ui.icon("x", 14) }}<span>Release</span></button>

@@ -29,6 +29,8 @@
   --queued: #6b6b78;
   --shadow-pop: 0 1px 2px rgba(16, 17, 20, 0.06), 0 8px 24px rgba(16, 17, 20, 0.10);
   --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #2b54d4;
+  /* The same ring drawn inward, for a control that fills a box which clips its overflow */
+  --focus-ring-inset: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--surface);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -136,7 +138,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 2
 /* Button */
 .sf-btn { font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   height: var(--control-md); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid transparent;
-  cursor: pointer; white-space: nowrap; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+  cursor: pointer; white-space: nowrap; text-decoration: none; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
 .sf-btn-sm { height: var(--control-sm); padding: 0 10px; font-size: 12px; gap: 6px; }
 .sf-btn-icon-only { width: var(--control-md); padding: 0; }
 .sf-btn-sm.sf-btn-icon-only { width: var(--control-sm); }
@@ -224,29 +226,55 @@ body { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 2
 .sf-tile { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 14px var(--space-4); min-width: 160px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); cursor: pointer; color: var(--ink); transition: border-color 120ms ease; }
 .sf-tile:hover { border-color: var(--line-strong); }
-.sf-tile[aria-pressed="true"] { border-color: var(--k); box-shadow: inset 0 0 0 1px var(--k); }
 .sf-tile-top { display: flex; align-items: center; gap: var(--space-2); font-size: 12px; font-weight: 500; color: var(--k); }
-.sf-tile-top { color: var(--k); }
 .sf-tile-top > :not(svg) { color: var(--ink); }
 .sf-tile-n { font-size: 26px; line-height: 32px; font-weight: 500; letter-spacing: -.02em; }
-.sf-tile.is-emphasis .sf-tile-n { color: var(--k); }
-.sf-tile-max { font-size: 16px; color: var(--ink-muted); }
 .sf-tile.is-static { cursor: default; }
 .sf-tile.is-static:hover { border-color: var(--line); }
 .sf-windows { display: flex; gap: var(--space-1); margin-left: auto; }
 .sf-tile-caption { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 
 /* Issue row */
-.sf-row { display: grid; grid-template-columns: 156px 72px minmax(0, 1fr) 40px 48px 112px; gap: 14px; align-items: center;
+.sf-row { display: grid; grid-template-columns: 156px 72px minmax(0, 1fr) 102px 112px; gap: 14px; align-items: center;
   min-height: var(--row); padding: 0 var(--space-4); background: var(--surface); border-top: 1px solid var(--line); }
 .sf-row:hover { background: var(--hover); }
+/* The title link covers the row, so the whole row opens the issue; a link elsewhere sits above it */
+.sf-row { position: relative; }
+.sf-row-link::after { content: ""; position: absolute; inset: 0; }
+.sf-row-own { position: relative; z-index: 1; }
+/* The title sits in a clipped ellipsis box and the row fills a clipped panel, so its focus ring is the row's own edge, drawn inward */
+.sf-row a.sf-row-link:focus-visible { box-shadow: none; }
+.sf-row-link:focus-visible::after { box-shadow: var(--focus-ring-inset); }
+.sf-scroll:last-child .sf-row:last-child .sf-row-link::after { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
+.sf-row:hover .sf-row-link { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .sf-row a { color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
 .sf-row a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .sf-row-id { font-weight: 500; }
 .sf-row-title { min-width: 0; padding: 6px 0; }
 .sf-row-title > :first-child { font-weight: 500; }
 .sf-row-reason { font-size: 11px; line-height: 16px; margin-top: 2px; color: var(--danger); }
-.sf-row-meta { font-size: 12px; color: var(--ink-muted); }
+.sf-row-meta { display: grid; grid-template-columns: 40px 48px; gap: 14px; font-size: 12px; color: var(--ink-muted); }
+
+/* A group narrower than the table (a phone, or a window the activity rail squeezes) stacks each row:
+   status and the next step on top, the identifier beside a two-line title, then slot and age */
+.sf-scroll { container: rows / inline-size; }
+@container rows (max-width: 819px) {
+  .sf-scroll > .sf-rows { min-width: 0; }
+  .sf-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "status status next" "id title title" "id meta meta";
+    gap: 2px var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); }
+  .sf-row > .sf-status { grid-area: status; }
+  .sf-row-id { grid-area: id; line-height: 20px; }
+  .sf-row-title { grid-area: title; padding: 0; }
+  .sf-row-title > .sf-ell { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 20px; }
+  .sf-row-meta { grid-area: meta; display: flex; gap: var(--space-3); }
+  .sf-row-meta .is-none { display: none; }
+  .sf-row > :last-child { grid-area: next; align-self: center; }
+  /* The action keeps its compact look but a full fingertip of hit area */
+  .sf-row-next { padding-block: 12px; margin-block: -12px; }
+  /* That hit area reaches the row's top edge, so ring the visible label rather than the whole area */
+  .sf-row a.sf-row-next:focus-visible { box-shadow: none; }
+  .sf-row a.sf-row-next:focus-visible::before { content: ""; position: absolute; inset: 10px -2px; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }
+}
 .sf-row-next, .sf-row a.sf-row-next { justify-self: end; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--link); white-space: nowrap; text-decoration: none; border-radius: var(--radius-sm); }
 
 /* Timeline */
@@ -259,6 +287,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 2
 .sf-event-id { color: var(--ink); font-weight: 500; text-decoration: none; margin-right: 6px; border-radius: var(--radius-sm); }
 .sf-event-id:hover { color: var(--link); text-decoration: underline; }
 .sf-event-actor { color: var(--ink); margin-right: 4px; }
+.sf-event-others { color: var(--ink); margin-right: 6px; white-space: nowrap; }
 
 /* Banner */
 .sf-banner { display: flex; align-items: flex-start; gap: 10px; padding: 10px var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink-muted); }
@@ -267,6 +296,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 2
 .sf-banner-body strong { font-weight: 600; margin-right: 4px; }
 .sf-banner-body strong + div { display: inline; }
 .sf-banner-action { flex: none; }
+a.sf-banner-action { text-decoration: none; }
 .sf-banner-warn { background: var(--ship-soft); border-color: transparent; color: var(--ship); }
 .sf-banner-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
 .sf-banner-success { background: var(--done-soft); border-color: transparent; color: var(--done); }
@@ -359,11 +389,26 @@ a:focus-visible, summary:focus-visible { border-radius: var(--radius-sm); }
 .sf-groups > .sf-panel { overflow: hidden; }
 .sf-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); color: var(--k); }
 .sf-group-head h2 { font-size: 14px; line-height: 20px; font-weight: 600; }
-.sf-group-head .sf-mono { font-size: 12px; color: var(--ink-muted); }
-.sf-group-hint { font-size: 12px; color: var(--ink-muted); }
+/* The count leads the header's facts; the hint, which only explains the order, sits out at the right */
+.sf-group-n { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sf-group-fact { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sf-group-fact .is-attn { color: var(--danger); font-weight: 600; }
+.sf-group-hint { margin-left: auto; font-size: 12px; color: var(--ink-muted); }
+/* Groups with nothing in them shrink to header lines sharing one quiet strip */
+.sf-idle { display: flex; flex-wrap: wrap; column-gap: var(--space-6); }
+/* The paused-triage sentence is long; let it wrap inside the strip rather than push it wider */
+.sf-idle > section { min-width: 0; }
+.sf-idle .sf-group-head { padding-block: var(--space-2); }
+.sf-idle .sf-group-head h2 { font-weight: 500; color: var(--ink-muted); }
+.sf-idle .sf-group-n { color: var(--ink-muted); }
 .sf-scroll { overflow-x: auto; }
 .sf-rows { min-width: 820px; }
 .sf-group-more { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line); }
+/* What the filter and tiles leave on screen, and the way back to everything */
+.sf-filter-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: calc(-1 * var(--space-1)) 0 var(--space-3); font-size: 13px; line-height: 20px; color: var(--ink-muted); }
+.sf-filter-line > span { overflow-wrap: anywhere; }
+/* j/k lands focus on a row's identifier; light the whole row so the place is easy to keep */
+.sf-row:focus-within { background: var(--hover); }
 .sf-side { flex: 1 1 300px; min-width: 0; padding: 14px var(--space-4) var(--space-2); }
 .sf-overline { margin: 0 0 6px; font-size: 11px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; color: var(--ink-muted); }
 [hidden] { display: none !important; }
@@ -418,7 +463,8 @@ a:focus-visible, summary:focus-visible { border-radius: var(--radius-sm); }
   background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-muted); cursor: pointer; transition: color 120ms ease, border-color 120ms ease; }
 .sf-tab:hover { color: var(--ink); }
 .sf-tab[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
-.sf-tab:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+/* Tabs meet the top of a clipped panel, so their ring is drawn inward */
+.sf-tab:focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring-inset); border-radius: var(--radius-sm); }
 .sf-tab-count { font-family: var(--font-mono); font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--ink-muted); }
 .sf-tabs-link { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; text-decoration: none; }
 .sf-tabs-link:hover { text-decoration: underline; }
@@ -463,8 +509,10 @@ a:focus-visible, summary:focus-visible { border-radius: var(--radius-sm); }
 .sf-prose { font-size: 15px; line-height: 24px; max-width: 72ch; overflow-wrap: anywhere; color: var(--ink); }
 .sf-panel > .sf-prose { padding: var(--space-2) var(--space-6) var(--space-4); }
 .sf-prose > :first-child { margin-top: 0; }
+/* Prose sits under 16px section heads, so its own headings stay on the scale beneath them:
+   h1 and h2 at the 16px Headline, h3 and below at the 15px reading size, set apart by weight */
 .sf-prose h1, .sf-prose h2, .sf-prose h3, .sf-prose h4 { font-size: 16px; line-height: 24px; font-weight: 600; margin: var(--space-6) 0 var(--space-2); }
-.sf-prose h1 { font-size: 18px; line-height: 26px; }
+.sf-prose h3, .sf-prose h4 { font-size: 15px; }
 .sf-prose p, .sf-prose ul, .sf-prose ol, .sf-prose pre, .sf-prose table, .sf-prose blockquote { margin: 0 0 var(--space-3); }
 .sf-prose ul, .sf-prose ol { padding-left: 22px; }
 .sf-prose li + li, .sf-prose li > ul, .sf-prose li > ol { margin-top: 4px; }
@@ -491,12 +539,13 @@ a:focus-visible, summary:focus-visible { border-radius: var(--radius-sm); }
 .sf-pr-more { border-top: 1px solid var(--line); }
 .sf-pr-more summary { cursor: pointer; padding: 10px var(--space-4); font-size: 12px; font-weight: 500; color: var(--ink-muted); }
 .sf-pr-more summary:hover { color: var(--ink); }
+.sf-pr-more summary:focus-visible { box-shadow: var(--focus-ring-inset); border-radius: 0; }
+.sf-pr-more:last-child:not([open]) summary:focus-visible { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
 .sf-pr-more .sf-prose { padding: 0 var(--space-4) var(--space-4); font-size: 13px; line-height: 20px; }
 
 /* Run transcript: the agent's messages down the middle, its tool calls folded between them */
 .sf-tx-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-6); margin-bottom: var(--space-4); }
 .sf-tx-head .sf-issue-head { flex: 999 1 480px; min-width: 0; margin-bottom: 0; }
-.sf-tx-head > .sf-btn { text-decoration: none; }
 .sf-tx-issue { margin: 0; color: var(--ink-muted); max-width: 88ch; overflow-wrap: anywhere; }
 .sf-tx-banner { margin-bottom: var(--space-4); }
 .sf-tx-trace summary { cursor: pointer; margin-top: 6px; font-size: 12px; font-weight: 500; color: var(--link); }
@@ -567,6 +616,7 @@ details[open] > summary .sf-tx-chev { transform: rotate(90deg); }
 .sf-tx-call:first-child { border-top: 0; }
 .sf-tx-call > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 var(--space-3); transition: background-color 120ms ease; }
 .sf-tx-call > summary:hover, .sf-tx-call[open] > summary { background: var(--hover); }
+.sf-tx-call > summary:focus-visible { box-shadow: var(--focus-ring-inset); }
 .sf-tx-call[data-error] > summary { background: var(--danger-soft); }
 .sf-tx-call-icon { flex: none; display: flex; color: var(--ink-muted); }
 .sf-tx-call-label { flex: none; width: 56px; font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -628,7 +678,7 @@ details[open] > summary .sf-tx-chev { transform: rotate(90deg); }
 .sf-tx-tokens { grid-template-columns: minmax(0, 1fr) auto; border-top: 1px solid var(--line); margin-top: var(--space-2); padding-top: var(--space-3); }
 .sf-tx-tokens dd { text-align: right; }
 .sf-tx-tokens dt.is-sub { padding-left: var(--space-3); }
-.sf-tx-links { list-style: none; margin: 0; padding: 6px var(--space-2) 0; max-height: 480px; overflow-y: auto; }
+.sf-tx-links { list-style: none; margin: 0; padding: 6px var(--space-2); max-height: 480px; overflow-y: auto; }
 .sf-tx-links a, .sf-tx-link-off { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-2); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
 .sf-tx-links a:hover { background: var(--hover); }
 .sf-tx-links a[aria-current], .sf-tx-links a.is-here { background: var(--accent-soft); color: var(--accent); }
@@ -660,8 +710,14 @@ details[open] > summary .sf-tx-chev { transform: rotate(90deg); }
   .sf-panel > .sf-prose { padding: var(--space-2) var(--space-4) var(--space-4); }
   .sf-pr-body { grid-template-columns: minmax(0, 1fr); }
   .sf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  /* The order hint is the least needed line on a phone */
+  .sf-group-hint { display: none; }
   .sf-tile { min-width: 0; padding: var(--space-3); }
   .sf-decision-actions { flex-wrap: wrap; margin-left: 0; }
+  /* The action drops under the message, in line with its text */
+  .sf-banner { flex-wrap: wrap; }
+  .sf-banner-body { flex-basis: calc(100% - 26px); }
+  .sf-banner-action { margin-left: 26px; }
 }
 /* No keyboard to press them on */
 @media (hover: none) and (pointer: coarse) {
