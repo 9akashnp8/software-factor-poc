@@ -2,19 +2,26 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dataclasses import replace
+
 import anyio
 import pytest
 
 from conftest import seed_issue
 from software_factory import cleanup, config, store
+from software_factory.target import TeardownStep
 
 
 @pytest.fixture
 def steps(monkeypatch) -> list:
     """Record teardown steps instead of touching Postgres, Redis and git."""
     calls = []
-    monkeypatch.setattr(cleanup, "drop_databases", lambda identifier: calls.append(("drop", identifier)))
-    monkeypatch.setattr(cleanup, "flush_redis", lambda slot: calls.append(("flush", slot)))
+    # The target's own steps: one for anything the issue left, one only for an issue with a slot
+    teardown = (
+        TeardownStep("dropping the databases", lambda identifier, slot: calls.append(("drop", identifier))),
+        TeardownStep("flushing the Redis DB", lambda identifier, slot: calls.append(("flush", slot)), needs_slot=True),
+    )
+    monkeypatch.setattr(cleanup, "TARGET", replace(cleanup.TARGET, teardown=teardown))
     monkeypatch.setattr(cleanup, "remove_worktree", lambda identifier: calls.append(("worktree", identifier)))
     monkeypatch.setattr(
         cleanup, "delete_branches", lambda identifier, remote, expected_tip=None: calls.append(("branch", identifier, remote))
@@ -98,6 +105,26 @@ def test_release_after_an_abandoned_pr_deletes_the_remote_branch(steps):
     assert anyio.run(cleanup.release, "issue-1", "abc123")
     assert steps[-1] == ("branch", "BEI-1", True)
     assert store.get_issue("issue-1")["status"] == store.RELEASED
+
+def test_a_leftover_worktree_without_a_slot_skips_the_steps_that_need_one(steps):
+    seed_issue(store.RELEASING, slot=None)
+    (config.WORKTREE_DIR / "BEI-1").mkdir(parents=True)
+    assert anyio.run(cleanup.release, "issue-1")
+    assert [s[0] for s in steps] == ["drop", "worktree", "branch"]
+
+
+def test_a_failed_target_step_is_named_in_the_reason(monkeypatch, steps):
+    seed_issue(store.RELEASING, slot=2)
+
+    def down(identifier, slot):
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(cleanup, "TARGET", replace(cleanup.TARGET, teardown=(TeardownStep("dropping the databases", down),)))
+    assert not anyio.run(cleanup.release, "issue-1")
+    issue = store.get_issue("issue-1")
+    assert issue["needs_attention_reason"] == "Released, but cleanup failed at dropping the databases: connection refused"
+    assert issue["slot"] == 2
+
 
 def test_releasing_an_issue_that_never_started_touches_nothing(steps):
     seed_issue(store.RELEASING, slot=None)

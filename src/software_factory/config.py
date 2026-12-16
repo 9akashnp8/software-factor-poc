@@ -12,7 +12,9 @@ def _int(name: str, default: int) -> int:
     return int(os.getenv(name) or default)
 
 
-# The repo the factory fixes, and where its per-issue worktrees go
+# The profile of the codebase the factory fixes: a package in software_factory/targets
+TARGET_NAME = os.getenv("SF_TARGET", "cpcgpt")
+# Its checkout, and where its per-issue worktrees go
 TARGET_REPO = Path(os.getenv("SF_TARGET_REPO", "C:/Users/ar14152/code/cpc-agentic-workplace-platform"))
 WORKTREE_DIR = Path(os.getenv("SF_WORKTREE_DIR", str(TARGET_REPO / ".claude" / "worktrees")))
 BASE_BRANCH = os.getenv("SF_BASE_BRANCH", "dev")
@@ -98,6 +100,7 @@ LINEAR_WRITEBACK = os.getenv("SF_LINEAR_WRITEBACK", "1") != "0"
 # Added to the Linear issue with the question for QA, when a bug didn't reproduce
 LINEAR_CLARIFICATION_LABEL = os.getenv("SF_LINEAR_CLARIFICATION_LABEL", "Need Clarification")
 
+# Read by the cpcgpt profile, apart from SLOT_COUNT, which caps the issues in flight.
 # Slot n gets API 8100+n, web 4300+n and Redis DB n+1. Redis has 16 DBs and the target
 # uses 0 (Langfuse) and 1 (the main checkout's queue), which leaves 14 slots.
 SLOT_COUNT = _int("SF_SLOT_COUNT", 14)

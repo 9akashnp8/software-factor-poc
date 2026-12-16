@@ -1,11 +1,9 @@
-"""Each issue's worktree and its slot: ports, database and Redis queue of its own.
+"""Each issue's worktree and its slot: the target's own ports, database and so on.
 
-The variables are the ones the target repo reads for running several worktrees at once
-(docs/agents/running-the-app.md there).
+What a slot consists of, and how it is set up, is the target profile's.
 """
 
 import os
-import re
 import shutil
 import stat
 import subprocess
@@ -15,18 +13,15 @@ from pathlib import Path
 import psutil
 
 from software_factory import config, store
+from software_factory.target import SetupStep
+from software_factory.targets import TARGET
 
 # Two jobs adding worktrees to one repository at once can trip over git's locks
 _worktree_lock = threading.Lock()
-REPLAY_SCRIPT = Path(__file__).with_name("replay_turn.py")
 
 
 class ProvisioningError(RuntimeError):
     pass
-
-
-def database_name(identifier: str) -> str:
-    return "app_" + re.sub(r"[^a-z0-9]+", "_", identifier.lower()).strip("_")
 
 
 def worktree_path(identifier: str) -> Path:
@@ -39,19 +34,7 @@ def branch_name(identifier: str) -> str:
 
 def slot_env(slot: int, identifier: str) -> dict[str, str]:
     """The environment an issue's agents and provisioning run with."""
-    web_port = config.SLOT_WEB_PORT_BASE + slot
-    env = {
-        "API_PORT": str(config.SLOT_API_PORT_BASE + slot),
-        "WEB_PORT": str(web_port),
-        "WEB_ORIGIN": f"http://localhost:{web_port}",
-        "API_DATABASE_DB_NAME": database_name(identifier),
-        "REDIS_DB": str(slot + 1),
-        # uv's bundled certificates don't include the proxy's CA; the system store does
-        "UV_SYSTEM_CERTS": os.environ.get("UV_SYSTEM_CERTS", "1"),
-    }
-    if config.SLOT_ERP_MOCK:
-        # Overrides the worktree's .env, which pydantic-settings reads after the environment
-        env["CPC_ERP_MOCK_ENABLED"] = "true"
+    env = TARGET.slot_env(slot, identifier)
     # Agents inherit the factory's environment; options.env entries override it
     env.update({name: "" for name in config.FACTORY_SECRETS})
     return env
@@ -64,24 +47,17 @@ def agent_env(issue) -> dict[str, str]:
         **slot_env(issue["slot"], issue["identifier"]),
         # The workspace (reproduction.json, replays, evidence) is outside the worktree
         "SF_WORKSPACE": str(store.issue_dir(issue["id"])),
-        "SF_REPLAY": replay_command(worktree_path(issue["identifier"])),
+        **TARGET.tools(worktree_path(issue["identifier"])),
     }
 
 
-def replay_command(worktree: Path) -> str:
-    """$SF_REPLAY: the replay script, run in the worktree's environment rather than the factory's."""
-    return (
-        f'uv run --all-packages --project "{worktree}" python "{REPLAY_SCRIPT}" --worktree "{worktree}"'
-    )
-
-
 def stop_servers(slot: int) -> list[int]:
-    """Stop whatever listens on the slot's api and web ports: servers an agent left running.
+    """Stop whatever listens on the slot's ports: servers an agent left running.
 
     They keep the ports taken and, on Windows, files in the worktree open, so it can't be
     removed. Kills each listener's whole process tree. Returns the pids stopped.
     """
-    ports = {config.SLOT_API_PORT_BASE + slot, config.SLOT_WEB_PORT_BASE + slot}
+    ports = TARGET.slot_ports(slot)
     listeners = {
         c.pid
         for c in psutil.net_connections(kind="inet")
@@ -193,44 +169,37 @@ def _setup_step(step: str, args: list[str], cwd: Path, env: dict[str, str]):
         raise ProvisioningError(f"{step} timed out") from e
 
 
-def provision(worktree: Path, env: dict[str, str]) -> list[str]:
-    """Set the slot up as the target's own commands would: its database, migrated and
-    seeded, and the web app's packages.
+def _startable(step: SetupStep) -> list[str]:
+    program, *args = step.command
+    found = shutil.which(program)
+    if found is None:
+        raise ProvisioningError(f"{step.name} failed: {program} isn't installed")
+    # A .cmd script (npm on Windows) starts only by its full path
+    return [found if Path(found).suffix.lower() in (".cmd", ".bat") else program, *args]
 
-    The database and its migrations are needed for anything to run, so their failure is
-    raised. Seeding (policy questions) and the packages (the browser) are returned as
-    problems instead: the issue can go on without them.
+
+def provision(worktree: Path, env: dict[str, str]) -> list[str]:
+    """Set the slot up with the target's setup steps.
+
+    A required step that fails is raised: nothing runs without it. An optional one is
+    returned as a problem instead, and the issue goes on.
     """
     run_env = {**os.environ, **env}
     # The factory's virtualenv isn't the worktree's
     run_env.pop("VIRTUAL_ENV", None)
-    # The target is a uv workspace: psycopg and the shared package belong to its members,
-    # which a plain `uv run` at the root doesn't install (its bootstrap runs
-    # `uv sync --all-packages`). This also gives the agent a complete .venv.
-    uv = ["uv", "run", "--all-packages"]
-    # `just init-local` and `just migrate`, with the slot's database name from env
-    _setup_step("local_init.py", [*uv, "python", "apps/api/local_init.py"], worktree, run_env)
-    _setup_step("Migrations", [*uv, "alembic", "upgrade", "head"], worktree / "apps" / "api", run_env)
-
     problems = []
-    # `just seed`: the sample policies, ingested into the slot's own database
-    optional = [("Seeding the policy collection", [*uv, "python", "apps/api/seed.py"], worktree)]
-    # npm is a .cmd script on Windows; its full path lets subprocess start it
-    if npm := shutil.which("npm"):
-        args = [npm, "ci", "--no-audit", "--no-fund", "--prefer-offline"]
-        optional.append(("Installing the web app's packages", args, worktree / "apps" / "web"))
-    else:
-        problems.append("Installing the web app's packages failed: npm isn't installed")
-    for step, args, cwd in optional:
+    for step in TARGET.setup:
         try:
-            _setup_step(step, args, cwd, run_env)
+            _setup_step(step.name, _startable(step), worktree / step.cwd, run_env)
         except ProvisioningError as e:
+            if step.required:
+                raise
             problems.append(str(e))
     return problems
 
 
 def prepare_worktree(issue) -> Path:
-    """The issue's worktree, created with its slot's database on first use."""
+    """The issue's worktree, created and its slot set up on first use."""
     identifier = issue["identifier"]
     path = worktree_path(identifier)
     with _worktree_lock:
@@ -240,12 +209,12 @@ def prepare_worktree(issue) -> Path:
 
     marker = store.issue_dir(issue["id"]) / ".provisioned"
     if not marker.exists():
-        # .env is untracked, so a new worktree has none
-        source_env = config.TARGET_REPO / ".env"
-        if source_env.exists() and not (path / ".env").exists():
-            shutil.copyfile(source_env, path / ".env")
+        for name in TARGET.copied_files:
+            source = config.TARGET_REPO / name
+            if source.exists() and not (path / name).exists():
+                shutil.copyfile(source, path / name)
         for problem in provision(path, agent_env(issue)):
             store.add_event(issue["id"], f"Slot setup: {problem}")
         marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text(database_name(identifier), encoding="utf-8")
+        marker.write_text(identifier, encoding="utf-8")
     return path

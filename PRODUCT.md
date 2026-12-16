@@ -34,7 +34,7 @@ Two claims together: the factory reproduces the bug and records evidence before 
 - Run transcript view, metrics view, and an issue context view.
 - Server-rendered Flask and Jinja, with plain CSS (`static/factory.css`) and small JS files; Flask-WTF CSRF; sanitised Markdown rendering.
 - Terms to preserve: plan, reproduction (reproduced, not reproduced, works as designed), slot, rework, refresh, release, needs attention.
-- Today it is coupled to one target repo and to Linear (issue keys, states, writeback, labels). The planned generalisation means the tracker and repo are integrations. Tracker-specific words (Linear, In Review, Pending Deployment) and repo-specific details (the target's paths, ERP, Keycloak accounts) belong to the integration, not to the product vocabulary.
+- The target's specifics (its slot, setup, test accounts, prompt rules) are in a target profile (`src/software_factory/targets/`). Today it is still coupled to one target per process and to Linear (issue keys, states, writeback, labels). The planned generalisation means the tracker and repo are integrations. Tracker-specific words (Linear, In Review, Pending Deployment) and repo-specific details (the target's paths, ERP, Keycloak accounts) belong to the integration, not to the product vocabulary.
 - Open: who the users will be once it is generic (other teams' developers, likely multiple operators), and whether it will be shown outside the operator. Neither is decided, so don't design for them yet.
 
 ## Evidence on Hand
