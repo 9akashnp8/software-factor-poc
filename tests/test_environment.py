@@ -8,7 +8,7 @@ import psutil
 import pytest
 
 from conftest import seed_issue
-from software_factory import config, environment, store
+from software_factory import config, environment, store, targets
 
 
 def run(cwd: Path, *args: str):
@@ -154,10 +154,10 @@ def test_provision_creates_migrates_seeds_and_installs(tmp_path, monkeypatch):
 
     def fake_run(args, cwd, **kwargs):
         calls.append((args[1:] if args[0].endswith(("npm", "npm.cmd")) else args, cwd))
-        if args[-1] == "apps/api/seed.py":
+        if args[-1] == "apps/api/seed.py":  # optional: noted, and the steps after it still run
             raise subprocess.CalledProcessError(1, args, stderr="MinIO unreachable")
 
-    monkeypatch.setattr(environment.shutil, "which", lambda name: "C:/node/npm.cmd")
+    monkeypatch.setattr(environment.shutil, "which", lambda name: "C:/node/npm.cmd" if name == "npm" else name)
     monkeypatch.setattr(environment.subprocess, "run", fake_run)
     problems = environment.provision(tmp_path, environment.slot_env(1, "BEI-1"))
     uv = ["uv", "run", "--all-packages"]
@@ -172,11 +172,22 @@ def test_provision_creates_migrates_seeds_and_installs(tmp_path, monkeypatch):
 
 
 def test_provision_without_npm_says_so(tmp_path, monkeypatch):
-    monkeypatch.setattr(environment.shutil, "which", lambda name: None)
+    monkeypatch.setattr(environment.shutil, "which", lambda name: None if name == "npm" else name)
     monkeypatch.setattr(environment.subprocess, "run", lambda *a, **k: None)
     assert environment.provision(tmp_path, environment.slot_env(1, "BEI-1")) == [
         "Installing the web app's packages failed: npm isn't installed"
     ]
+
+
+def test_provision_stops_at_a_required_step_whose_program_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(environment.shutil, "which", lambda name: None)
+    with pytest.raises(environment.ProvisioningError, match="local_init.py failed: uv isn't installed"):
+        environment.provision(tmp_path, environment.slot_env(1, "BEI-1"))
+
+
+def test_an_unknown_target_profile_says_where_one_belongs():
+    with pytest.raises(RuntimeError, match="SF_TARGET=nowhere: no profile software_factory/targets/nowhere"):
+        targets.load("nowhere")
 
 
 def test_provision_reports_the_script_error(tmp_path, monkeypatch):

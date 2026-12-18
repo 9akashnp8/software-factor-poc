@@ -229,6 +229,32 @@ run doesn't finish, the plan is unchanged and the page still counts the merges, 
 refresh again. Nothing refreshes on its own, and nothing fast-forwards once a plan is
 approved: a later conflict or failed build goes back to the agent as a PR update.
 
+## The target profile
+
+Everything the factory knows about the codebase it fixes is in one profile, a package under
+`src/software_factory/targets/`. `SF_TARGET` names the one to use; `cpcgpt` is the default
+and the only one so far. The rest of the factory (the queue, planning, review, verification,
+the PR) doesn't name the target's paths, commands or services.
+
+A profile is a `Target` (`src/software_factory/target.py`) with:
+
+- **the slot**: the variables one issue's copy of the app runs with, the ports its servers
+  listen on, the untracked files a new worktree needs (`.env`), the setup steps, and the
+  teardown steps (see Slots);
+- **tools**: commands agents get as variables, here `$SF_REPLAY`, whose script
+  (`replay_turn.py`) lives in the profile because it imports the target's modules;
+- **the chat label**: the tracker label of a bug with a recorded conversation (`cpcgpt-chat`);
+- **prompt parts**: what the product is called, how to read a bug's context, the ways to
+  reproduce a bug, how to run the app and its test accounts, rules agents can't see from the
+  code (prompts live in Langfuse), what the log lines look like, how to get the app up for a
+  browser check, and extra steps when the base branch is merged into a PR.
+
+To add a target, copy `targets/cpcgpt/` under a new name, change its parts, and set
+`SF_TARGET`, `SF_TARGET_REPO` and `SF_BASE_BRANCH`. Still shared by every target, and so
+still CPCGPT's: replaying a chat turn as a way to reproduce and verify (the prompts and the
+PR's evidence table name it), Langfuse as where conversations come from, and Loki as where
+logs come from. One factory process serves one target.
+
 ## Slots
 
 Each issue gets a slot when triage starts and keeps it until its PR merges. A slot is the

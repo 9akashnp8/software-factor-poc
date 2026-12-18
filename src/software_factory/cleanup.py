@@ -4,56 +4,16 @@ import subprocess
 import traceback
 
 import anyio
-import psycopg
-import redis
-from dotenv import dotenv_values
-from psycopg import sql
 
 from software_factory import config, deployments, linear, store
 from software_factory.environment import (
     branch_name,
-    database_name,
     force_rmtree,
     stop_servers,
     stop_worktree_processes,
     worktree_path,
 )
-
-
-def _target_env() -> dict:
-    """The target repo's .env, which holds the shared Postgres and Redis credentials."""
-    return dotenv_values(config.TARGET_REPO / ".env")
-
-
-def drop_databases(identifier: str):
-    env = _target_env()
-    name = database_name(identifier)
-    with psycopg.connect(
-        host=env.get("POSTGRES_HOST") or "localhost",
-        port=int(env.get("POSTGRES_PORT") or 5432),
-        user=env.get("POSTGRES_USER") or "postgres",
-        password=env.get("POSTGRES_PASSWORD") or "postgres",
-        dbname="postgres",
-        # DROP DATABASE can't run inside a transaction block
-        autocommit=True,
-    ) as conn:
-        # The target's tests use <name>_test; FORCE ends sessions a dev server left open
-        for db in (name, f"{name}_test"):
-            conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(db)))
-
-
-def flush_redis(slot: int):
-    env = _target_env()
-    client = redis.Redis(
-        host=env.get("REDIS_HOST") or "localhost",
-        port=int(env.get("REDIS_PORT") or 6379),
-        password=env.get("REDIS_PASSWORD") or None,
-        db=slot + 1,
-    )
-    try:
-        client.flushdb()
-    finally:
-        client.close()
+from software_factory.targets import TARGET
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -120,7 +80,7 @@ async def teardown(
     flag: bool = True,
     remote_tip: str | None = None,
 ) -> bool:
-    """Remove the issue's databases, Redis queue, worktree and local branch, then free its slot.
+    """Remove what the issue's slot holds, its worktree and local branch, then free the slot.
 
     Each step runs in order and is safe to repeat. A failing one keeps the slot and, with
     flag, puts the issue in needs-attention; without, it's only recorded, so the caller's
@@ -137,10 +97,9 @@ async def teardown(
     if issue["slot"] is not None:
         # First: a server left running holds the database and the worktree's files open
         steps.append(("stopping servers left running", lambda: stop_servers(issue["slot"])))
-    if has_resources:
-        steps.append(("dropping the databases", lambda: drop_databases(identifier)))
-    if issue["slot"] is not None:
-        steps.append(("flushing the Redis DB", lambda: flush_redis(issue["slot"])))
+    for step in TARGET.teardown:
+        if has_resources and (issue["slot"] is not None or not step.needs_slot):
+            steps.append((step.name, lambda step=step: step.run(identifier, issue["slot"])))
     if has_resources:
         steps += [
             ("removing the worktree", lambda: remove_worktree(identifier)),
@@ -162,11 +121,11 @@ async def teardown(
         if isinstance(note, str):
             store.add_event_once(issue_id, note)
 
-    # A later attempt gets a new database, so it must provision again
+    # A later attempt gets a new slot, so it must provision again
     (store.issue_dir(issue_id) / ".provisioned").unlink(missing_ok=True)
     store.free_slot(issue_id)
     if steps:
-        store.add_event(issue_id, "Cleanup done: databases, Redis DB, worktree and branch removed")
+        store.add_event(issue_id, "Cleanup done: the slot's resources, worktree and branch removed")
     if final_status is not None:
         store.transition(issue_id, final_status)
     return True

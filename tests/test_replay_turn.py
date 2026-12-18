@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from software_factory import replay_turn
+from software_factory.targets.cpcgpt import replay_turn
 from software_factory.trace_cleaner import clean_conversation, replay_input
 
 FIXTURES = Path(__file__).parent / "fixtures"
